@@ -27,7 +27,7 @@ textarea.area{border:1px solid var(--line);border-radius:6px;padding:8px 10px;wi
 </style>
 </head>
 <body>
-<div id="previewMark" role="note" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-top:0;border-radius:0 0 4px 4px;padding:0 8px;font:600 var(--fs-small)/20px var(--font);white-space:nowrap">미리보기 · PR #24 · 93f9e12 · 운영 사이트 아님</div>
+<div id="previewMark" role="note" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-top:0;border-radius:0 0 4px 4px;padding:0 8px;font:600 var(--fs-small)/20px var(--font);white-space:nowrap">미리보기 · PR #24 · b25bf61 · 운영 사이트 아님</div>
 
 <style>
 .top{flex:none;display:flex;align-items:center;gap:24px;height:56px;padding:0 20px;background:var(--ink);color:var(--paper)}
@@ -163,7 +163,7 @@ body.locked .top, body.locked #main{display:none}
 .quote-details>summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:14px 18px;min-height:64px}.quote-details>summary::-webkit-details-marker{display:none}.quote-details>summary::after{content:'펼치기 +';margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap}.quote-details[open]>summary::after{content:'접기 −'}.quote-details .total{gap:16px}.quote-details .total b{font-size:var(--fs-big)}.quote-details #estBody{max-height:380px;overflow:auto;padding:0 18px 18px}.quote-details .est-foot{border-top:1px solid var(--line)}.quote-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.quote-meta #quoteStatus{font-size:var(--fs-small);color:var(--mute)}
 .save-status{font-size:var(--fs-small);color:var(--mute);white-space:nowrap}.save-status[data-state="error"]{color:var(--danger);font-weight:700}.save-status[data-state="saved"]{color:var(--soft)}
 .toolbar-more{position:relative}.toolbar-more>summary{list-style:none;user-select:none}.toolbar-more>summary::-webkit-details-marker{display:none}.toolbar-more .more-actions{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:grid;gap:6px;min-width:170px;background:var(--paper);padding:8px;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #00000016}.toolbar-more:not([open])>.more-actions{display:none}.toolbar-more[open]>summary{border-color:var(--ink)}
-.history-actions{display:flex;gap:4px}.history-actions button{min-width:34px;padding:0 8px}.stage-save{margin-left:auto}.stage-top .pill{font-size:var(--fs-small)}.stage-tabs{flex:none}.stage-top{position:relative;z-index:2}.stage-top #stageName{font-size:var(--fs-small)}
+.history-actions{display:flex;gap:4px}.history-actions button{min-width:34px;padding:0 8px}.stage-save{margin-left:auto}.stage-top .pill{font-size:var(--fs-small)}.stage-tabs{flex:none}.stage-top{position:relative;z-index:2}.stage-top #stageName{font-size:var(--fs-small)}.render-lock{font-size:var(--fs-small);color:var(--mute)}
 .panel-head{flex:none;padding:14px 16px 10px;display:flex;align-items:center;gap:8px} .panel-head h2{margin-right:auto}
 .tabs{flex:none;display:flex;border-bottom:1px solid var(--line);padding:0 8px} .tabs button{border:0;background:none;padding:10px 8px;font-weight:600;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px} .tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .scroll{flex:1;min-height:0;overflow:auto;padding:14px 16px 20px}
@@ -269,6 +269,7 @@ body.locked .top, body.locked #main{display:none}
       <div class="seg" id="modeSeg" aria-label="화면 종류" hidden><button type="button" data-mode="design">3D 작업</button><button type="button" data-mode="render">렌더링</button></div>
       <!-- 결과 묶음(웹디자인팀 §1): 설계 묶음(2D: #stageTabs 평면·입면 / 3D: #modeSeg 3D 작업·렌더링) 오른쪽. Render는 캡처가 있어야 열린다(c_ui.js renderTop) -->
       <div class="seg stage-tabs" id="resultTabs" aria-label="결과"><button type="button" data-stage="studio">Render</button><button type="button" data-stage="vr" disabled title="준비 중">VR</button><button type="button" data-stage="video">Video</button></div>
+      <span class="note render-lock" id="renderLock" hidden>Render는 렌더링 화면에서 "Render로 보내기(캡처)"를 누르면 열립니다.</span>
       <div class="pill" id="pill"></div>
       <button type="button" class="btn sm quiet" id="btnSwap">2D 도면 보기</button>
       <button type="button" class="btn sm stage-quote" id="openQuote" aria-controls="quoteDetails">견적 소계 <b id="stageQuoteTotal">0원</b> <span id="stageQuoteStatus"></span></button>
@@ -1320,7 +1321,7 @@ const Store = {
     return write();
   },
   draftKey(id){ return 'klant.draft.v2.' + encodeURIComponent(this.ownerKey()) + '.' + encodeURIComponent(this.projectId(id)); },
-  saveDraft(p){ const snapshot = clone(p); delete snapshot.versions; delete snapshot.thumb; return LS.set(this.draftKey(p), {projectId: p.id, ownerUid: this.ownerKey(), baseRevision: num(p.revision, 0), changedAt: Date.now(), snapshot}); },
+  saveDraft(p){ const snapshot = clone(p); delete snapshot.versions; delete snapshot.thumb; if(typeof RenderStudio !== 'undefined' && RenderStudio.stripPending) RenderStudio.stripPending(snapshot);   /* 아직 안 올라간 Render 첨부는 임시 저장본에 넣지 않는다(복원하면 이미지가 없음) */ return LS.set(this.draftKey(p), {projectId: p.id, ownerUid: this.ownerKey(), baseRevision: num(p.revision, 0), changedAt: Date.now(), snapshot}); },
   loadDraft(id){ const row = LS.get(this.draftKey(id), null); return row && row.ownerUid === this.ownerKey() ? row : null; },
   clearDraft(id){ try{ localStorage.removeItem(this.draftKey(id)); return true; }catch(e){ return false; } },
   async listVersions(id){ const p = await this.getProject(id); return p && Array.isArray(p.versions) ? clone(p.versions) : []; },
@@ -1362,6 +1363,18 @@ const Store = {
     }catch(e){ u = null; }
     if(u) IMG.set(key, u);
     return u;
+  },
+  /* 이미지 문서가 있는지: true(있음) · false(문서가 확실히 없음) · null(읽기 오류·권한 등으로 모름). getImage와 달리 오류를 "없음"으로 삼키지 않는다(Render 첨부 정리용) */
+  async imageExists(id, ownerUid){
+    if(!id) return false;
+    const owner = ownerUid || (this.mode === 'account' && S.cur && S.cur.ownerUid) || this.uid;
+    if(this.mode === 'account' && owner !== this.uid && !S.admin) return null;
+    const key = this.mode === 'account' && owner !== this.uid ? owner + '::' + id : id;
+    if(IMG.has(key)) return true;
+    try{
+      if(this.mode === 'account'){ const s = await this.db.collection('data/users/' + owner + '/lists/images').doc(id).get(); return s.exists ? true : false; }
+      const raw = localStorage.getItem('klant.images.v1'); if(raw == null) return false; const im = JSON.parse(raw); return !!(im && im[id]);
+    }catch(e){ return null; }
   },
   dropImage(id){
     /* 저장 이력·제안·휴지통에서 참조하는 원본은 보존한다. */
@@ -1513,6 +1526,10 @@ function saveError(e){
 /* ───────── 3D ───────── */
 const V = {ok: false, mode: 'design', spots: [], discs: [], leds: [], selObjs: [], need: true, modelCache: new Map(), maxLiveLeds: 8, dragState: null};
 let PV = {ok: false};
+/* mm ↔ 3D 장면 m 변환(3D디자인1 기준서 §4) — 이 한 쌍만 쓴다(CAMPATH·캡처 meta·벽 숨김·칸 고르기).
+   mm: x 정면 벽을 따라 0..W(왼→오), y 위, z 정면 벽 0 → 보는 사람 쪽. 장면 m = (x·0.001 − W·0.001/2, y·0.001, z·0.001). toMm은 1mm 단위로 반올림한다 */
+V.toScene = (mm, roomW) => [mm[0] * .001 - roomW * .001 / 2, mm[1] * .001, mm[2] * .001];
+V.toMm = (m, roomW) => [Math.round(m[0] * 1000 + roomW / 2), Math.round(m[1] * 1000), Math.round(m[2] * 1000)];
 const LOOK = {hemiD: 1.0, keyD: .62, expD: 1.12, hemiR: .05, expR: .95, spot: 1.75, led: 380, fill: .07, room: .16, envR: .3};
 function col(hex){ return new THREE.Color(hex).convertSRGBToLinear(); }
 function kelvin(k){
@@ -1797,7 +1814,7 @@ function initMain(){
       if(hit){ if(V.onPick) V.onPick(hit.id, null); }
       else {
         aim(ev); const pt = new THREE.Vector3(); let bi = null;
-        if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), pt) && pt.y >= 0 && pt.y <= S.cur.room.h * MM){ const x = (pt.x - world.position.x) / MM; const b = bays(S.cur).find(q => x >= q.x0 && x < q.x1); if(b) bi = b.i; }
+        if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), pt) && pt.y >= 0 && pt.y <= S.cur.room.h * MM){ const x = V.toMm([pt.x, 0, 0], S.cur.room.w)[0]; const b = bays(S.cur).find(q => x >= q.x0 && x < q.x1); if(b) bi = b.i; }
         if(V.onPick) V.onPick(null, bi);
       }
     }
@@ -1901,7 +1918,7 @@ V.buildRoom = function(){
 };
 /* Hide only perimeter walls between an outside camera and the interior. */
 V.cullWalls = function(){
-  if(!V.wallG || !S.cur) return; const rm = S.cur.room, cx = (V.cam.position.x - V.world.position.x) / MM, cz = V.cam.position.z / MM;
+  if(!V.wallG || !S.cur) return; const rm = S.cur.room, p = V.cam.position, c = V.toMm([p.x, p.y, p.z], rm.w), cx = c[0], cz = c[2];
   const near = cz > rm.d, far = cz < 0, left = cx < 0, right = cx > rm.w;
   V.wallG.children.forEach(o => { const side = o.userData.side; o.visible = !(side && ((side.near && near) || (side.far && far) || (side.left && left) || (side.right && right))); });
 };
@@ -2054,7 +2071,9 @@ function snapOnce(w, hh, o, entries, skip){
     const beauty = V.canvas.toDataURL(o.type || (entries ? 'image/png' : 'image/jpeg'), o.q || .8);
     if(!entries) return beauty;
     const idm = skip ? null : renderIdMap(w, hh, entries), cam = V.cameraSnapshot();   /* 부위가 한도를 넘으면(skip) ID 맵만 생략한다 */
-    const meta = {projectId: S.cur.id, projectName: S.cur.name || '', capturedAt: new Date().toISOString(), camera: {pos: cam.pos, tgt: cam.tgt, fov: cam.fov}, size: [w, hh], sceneHash: sceneHash(S.cur), preset: o.preset || null, fallback: !!o.fallback};
+    const meta = {projectId: S.cur.id, projectName: S.cur.name || '', capturedAt: new Date().toISOString(), camera: {pos: cam.pos, tgt: cam.tgt, fov: cam.fov}, size: [w, hh], sceneHash: sceneHash(S.cur), preset: o.preset || null, fallback: !!o.fallback,
+      unit: 'm', room: {w: S.cur.room.w, d: S.cur.room.d, h: S.cur.room.h}};   /* unit = camera.pos/tgt 단위(장면 m). camera.mm = 같은 시점의 방 좌표(mm, §4) */
+    meta.camera.mm = {pos: V.toMm(cam.pos, S.cur.room.w), tgt: V.toMm(cam.tgt, S.cur.room.w)};
     if(skip) meta.idSkipped = skip;
     return {beauty, id: idm ? idm.png : null, map: idm ? {schema: 'klant-idmap/1', width: w, height: hh, background: '#000000', entries: idm.entries} : null, cam, meta};
   } finally {
@@ -3457,7 +3476,12 @@ async function showAdminProjects(){
   try{const rows=await Store.listAdminProjects();body.textContent='';body.append(h('p',{class:'note',text:'읽기 전용 취합 목록입니다. 타인의 설계 변경은 원 소유자에게 요청하세요.'}));rows.forEach(p=>body.append(h('div',{class:'group'},h('b',{text:p.name||p.id}),h('p',{text:'담당 '+(p.manager||'미정')+' · '+p.ownerUid+' · v'+num(p.revision)}),h('p',{text:'부품 '+(p.parts||[]).length+'개 · '+(p.deletedAt?'휴지통':day(p.updatedAt))}))));if(!rows.length)body.append(h('p',{text:'취합할 프로젝트가 없습니다.'}));}
   catch(e){body.textContent=e.code==='permission-denied'?'서버의 관리자 취합 규칙이 아직 적용되지 않았거나 권한이 없습니다. Firebase에 저장소 규칙을 배포한 뒤 다시 확인하세요.':saveError(e);}
 }
-function issueData(p){const q=estimate(p);return {id:rid('proposal'),revision:num(p.revision),at:Date.now(),design:clone({name:p.name,manager:p.manager,line:p.line,room:p.room,parts:p.parts,acc:p.acc,render:p.render,walls:p.walls||null}),quote:clone(q),camera:V.ok?V.getCam():null,notes:[]};}
+/* proposalRefs:start — 고객 제안의 "참고" 이미지(사장 결정 2026-12-12): 프로젝트에 첨부한 Render 이미지 중 AI 결과만(ai:true),
+   "가구·소품 추가"(aiTask 'add' 또는 noProposal) 결과는 뺀다. 이미지 참조만 담고 견적(quote)에는 손대지 않는다. 최근 4장까지 */
+const AI_REF_LABEL='참고(AI 실사화 · 실제 제품과 다를 수 있음)';
+function proposalRefs(renders){return (Array.isArray(renders)?renders:[]).filter(r=>r&&r.ai===true&&r.aiTask!=='add'&&r.noProposal!==true&&typeof r.imageRef==='string'&&r.imageRef).slice(-4).map(r=>({imageRef:r.imageRef,label:AI_REF_LABEL,at:r.at||null,size:Array.isArray(r.size)?r.size.slice(0,2):null,demo:r.demo===true}));}
+/* proposalRefs:end */
+function issueData(p){const q=estimate(p);return {id:rid('proposal'),revision:num(p.revision),at:Date.now(),design:clone({name:p.name,manager:p.manager,line:p.line,room:p.room,parts:p.parts,acc:p.acc,render:p.render,walls:p.walls||null}),quote:clone(q),camera:V.ok?V.getCam():null,refs:proposalRefs(p.renders),notes:[]};}
 async function issueProposal(){
   if(!S.cur || S.cur.example)return toast('프로젝트 이름과 담당자를 입력하고 먼저 저장하세요.');
   if((S.cur.proposals||[]).length>=5){showProposalList();return toast('제안본은 프로젝트당 5개까지 보관합니다. 기존 제안을 파일로 저장한 뒤 목록을 정리하세요.');}
@@ -3467,6 +3491,9 @@ async function issueProposal(){
   if(pending.length)return toast('3D 모델을 아직 출력할 수 없습니다. 선택 속성의 모델 상태를 확인하세요.');
   const proposal=issueData(p);
   if(V.ok){try{const image=V.snap(1280,800,{mode:'render',q:.85});proposal.imageRef=await Store.putImage(image);}catch(e){toast('3D 이미지는 만들지 못했습니다. 도면과 견적 제안은 계속할 수 있습니다.');}}
+  /* 참고 이미지는 제안 전용 사본으로 보관한다(첨부를 나중에 "빼기"해도 발행한 제안의 이미지가 남도록). 사본을 못 만들면 그 장은 뺀다 */
+  for(const r of proposal.refs){try{const u=await Store.getImage(r.imageRef);r.imageRef=safeImg(u)?await Store.putImage(u):null;}catch(e){r.imageRef=null;}}
+  proposal.refs=proposal.refs.filter(r=>r.imageRef);
   if(S.cur!==p)return;
   p.proposals=(p.proposals||[]).concat(proposal);changed();const saved=await saveCurrent();if(saved)showProposal(proposal);else toast('제안은 아직 저장되지 않았습니다. 저장 상태를 확인하세요.');
 }
@@ -3479,6 +3506,7 @@ async function showProposal(proposal){
   const p=proposal.design, quote=proposal.quote, body=h('div',{class:'proposal'}), err=h('p',{class:'note'});
   body.append(h('p',{text:'발행 기준 v'+proposal.revision+' · '+day(proposal.at)+' · 제안 '+proposal.id}),h('h2',{text:p.name}),h('p',{text:'담당 '+p.manager+' · '+(p.line||'')}));
   if(proposal.imageRef){const im=h('img',{class:'bigimg',alt:'발행 시점 3D 검토 이미지'});body.append(im);Store.getImage(proposal.imageRef).then(u=>{if(safeImg(u))im.src=u;else im.alt='저장된 이미지를 불러오지 못했습니다.';}).catch(()=>{im.alt='저장된 이미지를 불러오지 못했습니다.';});}
+  (proposal.refs||[]).forEach(r=>{const im=h('img',{class:'bigimg',alt:r.label});body.append(h('h3',{text:r.label+(r.demo?' · 미리보기 시연(실제 AI 아님)':'')}),im);Store.getImage(r.imageRef).then(u=>{if(safeImg(u))im.src=u;else im.alt='저장된 이미지를 불러오지 못했습니다.';}).catch(()=>{im.alt='저장된 이미지를 불러오지 못했습니다.';});});
   body.append(h('h3',{text:'평면 · 발행 시점의 배치'}),svgPlan(p),h('h3',{text:'입면 · 발행 시점의 치수'}),svgElevation(p),h('h3',{text:'마감표'}));
   const ft=h('table',null,h('thead',null,h('tr',null,['코드','품목','폭×높이×깊이 (mm)','마감'].map(x=>h('th',{text:x}))))),fb=h('tbody');
   p.parts.forEach(x=>fb.append(h('tr',null,h('td',{text:x.code||'미지정'}),h('td',{text:TYPE[x.type]}),h('td',{text:[x.w||POST.w,x.h||(x.type==='shelf'?THICK[x.mat]:26),x.d||POST.d].map(fmt).join(' × ')}),h('td',{text:finName(x)+(x.mat?' · '+(MAT[x.mat]||x.mat):'')}))));ft.append(fb);body.append(ft,h('h3',{text:'견적 · 확정 소계 '+won(quote.total)}));
@@ -3501,7 +3529,7 @@ function workflowWire(){
   $$('#stageTabs [data-stage]').forEach(b=>b.addEventListener('click',()=>setStage(b.dataset.stage)));
   $('#quoteSnapshot').addEventListener('click',issueProposal);$('#customerProposal').addEventListener('click',showProposalList);
   $('#projectVersions').addEventListener('click',()=>showVersions().catch(e=>toast(saveError(e))));$('#pTrash').addEventListener('click',showTrash);$('#pAdminAll').addEventListener('click',showAdminProjects);
-  document.addEventListener('keydown',e=>{if(!inWork()||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName)||!$('#veil').hidden)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();historyStep(e.shiftKey);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveCurrent();}});
+  document.addEventListener('keydown',e=>{if(!inWork()||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName)||!$('#veil').hidden||$('.vs-lock'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();historyStep(e.shiftKey);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveCurrent();}});
   window.addEventListener('beforeunload',e=>{if(S.dirty){try{Store.saveDraft(S.cur);}catch(_){}e.preventDefault();e.returnValue='';}});
   window.addEventListener('storage',e=>{if(e.key==='klant.projects.v1'&&S.cur){const remote=LS.get('klant.projects.v1',{})[S.cur.id];if(remote&&num(remote.revision)!==num(S.cur.revision))updateSaveStatus('다른 탭에서 변경됨 · 저장 시 비교');}});
 }
@@ -3651,7 +3679,7 @@ const clamp01 = v => v < 0 ? 0 : (v > 1 ? 1 : v);
 const clampN = (v, a, b) => { v = Number(v); if(!Number.isFinite(v)) v = 0; return v < a ? a : (v > b ? b : v); };
 /* 패널 항목(슬라이더) 범위. 값은 UI 단위(EV, %, °)로 두고 prepare()에서 셰이더 단위로 바꾼다 */
 const ITEMS = {
-  exposure: {name: '노출', min: -3, max: 3, step: .05, text: v => (v > 0 ? '+' : '') + Number(v).toFixed(2) + ' EV'},
+  exposure: {name: '노출', min: -3, max: 3, step: .05, text: v => (v > 0 ? '+' : '') + Number(v).toFixed(2) + '단'},   /* 1단 = 1 EV(빛 2배). 화면 글은 한글(DESIGN.md) */
   contrast: {name: '대비', min: -100, max: 100, step: 1},
   highlights: {name: '하이라이트', min: -100, max: 100, step: 1},
   shadows: {name: '섀도', min: -100, max: 100, step: 1},
@@ -3937,12 +3965,15 @@ if(typeof window !== 'undefined'){ window.KS = window.KS || {}; window.KS.adjust
               cam: V.cameraSnapshot(), meta: {projectId, projectName, capturedAt(ISO), camera, size:[w,h], sceneHash}}
    1단계: 유료 AI 호출 없음("AI 수정" 탭은 안내만). 보정은 c_adjust.js(KS.adjust) 엔진이 미리보기(≤1100px)와 Save PNG(원본 크기)를 같은 수식으로 만든다.
    마스크 2장(보호 = 검정 45% + 흰 1px 테두리, 수정 = --danger 40%)은 이미지 해상도 캔버스. 겹치면 보호 우선. 보호 픽셀은 보정에서도 원본을 유지한다.
-   프로젝트 첨부는 축소본(긴 변 1600px, WebP/JPEG ≤ 0.7MB)만 Store.putImage 로 저장하고 S.cur.renders 에 참조를 둔다. 제안서(proposal)에는 넣지 않는다(사장 결정 전).
+   프로젝트 첨부는 축소본(긴 변 1600px, WebP/JPEG ≤ 0.7MB)만 S.cur.renders 에 참조를 두고, 이미지는 프로젝트를 저장할 때 Store.keepImage 로 올린다(flushPending). 제안서(proposal)에는 넣지 않는다(사장 결정 전).
    앞부분(순수 로직)은 DOM 없이 node 시험(tests/render-studio.test.js)으로 검증하고, 뒷부분이 화면이다. 전역은 RenderStudio 와 window.KS.studio 만 만든다. */
 const RenderStudio = (() => {
 'use strict';
 const MAX_UNDO = 6, PREVIEW_MAX = 1100, IMPORT_MAX = 12 * 1024 * 1024, ATTACH_SIDE = 1600, ATTACH_MAX = 700 * 1024, FEATHER = 3, ALIGN = 16, MAX_CAPS = 4, MAX_CAPS_TOUCH = 2, DISP_LRU = 8;
 const AI_BADGE = 'AI 실사화 · 실제 제품과 다를 수 있음';
+/* 미리보기판 시연(c_ai.js 가짜 제공자) 결과에는 배지·각인에 시연 표시를 더한다 */
+const AI_DEMO_MARK = ' · 시연(실제 AI 아님)';
+const badgeText = ai => AI_BADGE + (ai && ai.demo ? AI_DEMO_MARK : '');
 const EXPORT_NOTE = withId => (withId ? '원본·부위 ID·마스크 PNG와 cam.json 4개' : '원본·마스크 PNG와 cam.json 3개(부위 ID 없음)') + ' 파일을 내려받습니다. 마스크는 수정 영역만 투명(알파 0), 보호·비선택은 불투명입니다. 브라우저가 여러 파일 다운로드 허용을 물을 수 있습니다.';
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const hexOf = (r, g, b) => '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
@@ -3986,13 +4017,16 @@ function scopeMaskU8(scope, parts, edit, protect, n){
   }
   return out;
 }
-/* 실제 보정에 쓰는 범위: 페더(경계 r px)는 (부위 ∪ 수정) 선택에만 걸고, 그 뒤 보호를 다시 뺀다.
+/* 실제 보정에 쓰는 범위: 수정·보호 마스크를 ≥128 이진으로 바꾼 뒤, 페더(경계 r px)는 (부위 ∪ 수정) 선택에만 걸고, 그 뒤 보호를 다시 뺀다.
    보호 ≥128(내보내기와 같은 기준)은 0 → 보호 픽셀은 절대 바뀌지 않는다. 선택 바깥 r px는 부드럽게 섞인다(안내문에 명시) */
+/* 경계 규칙 하나(내보내기와 같음): 마스크 알파 ≥ 128 = 칠해짐, 그 아래 = 안 칠해짐. 보정 범위·% 표시·내보내기가 모두 이 규칙을 쓴다(겹침 표시만 원래 알파로 부드럽게 그림) */
+const ON = 128, binMask = u8 => u8 ? Uint8Array.from(u8, v => v >= ON ? 255 : 0) : null, onCount = u8 => { let c = 0; if(u8) for(let i = 0; i < u8.length; i++) if(u8[i] >= ON) c++; return c; };
 function scopeMaskFeathered(scope, parts, edit, protect, w, h, r, feather){
+  edit = binMask(edit); protect = binMask(protect);   /* ≥128 이진 → 선택에만 페더 → 보호 빼기 */
   const n = w * h, sel = scope === 'sel' && (parts || edit) ? scopeMaskU8('sel', parts, edit, null, n) : null;
   if(!sel && !protect) return null;
   const out = sel ? (r > 0 && typeof feather === 'function' ? feather(sel, w, h, r) : sel) : new Uint8Array(n).fill(255);
-  if(protect) for(let i = 0; i < n; i++){ const pv = protect[i]; if(pv >= 128) out[i] = 0; else if(pv) out[i] = Math.min(out[i], 255 - pv); }
+  if(protect) for(let i = 0; i < n; i++) if(protect[i]) out[i] = 0;
   return out;
 }
 /* 작은 LRU(Map 순서 = 최근 사용 순). 부위 윤곽 캔버스 캐시에 쓴다 */
@@ -4047,6 +4081,12 @@ function fitUnder(encode, o){
   }
   return null;
 }
+/* dataURL(base64)의 실제 바이너리 바이트 수(글자 수의 약 3/4). render.byteSize 는 이 값이다(옛 render.bytes 는 글자 수라 쓰지 않음). ATTACH_MAX 는 Firestore 문서 한도 때문에 글자 수 기준 그대로 */
+function dataUrlBytes(u){
+  const s = String(u || ''), i = s.indexOf(','); if(i < 0) return 0;
+  const b = s.slice(i + 1), pad = b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0;
+  return /;base64$/.test(s.slice(0, i)) ? Math.max(0, Math.floor(b.length * 3 / 4) - pad) : b.length;
+}
 /* 되돌리기 ≤ 6: push(바꾸기 전 상태) → undo() 가 되돌릴 상태를 준다 */
 function createHistory(cap){
   const st = []; cap = cap || MAX_UNDO;
@@ -4085,7 +4125,34 @@ function captureStep(seen, last, curBeauty, isStudio){
   if(!isStudio) return {act: act === 'clear' ? 'clear' : 'keep', seen: act === 'clear' ? null : seen};
   return {act, seen: last && last.beauty || null};
 }
-const API = {MAX_UNDO, PREVIEW_MAX, IMPORT_MAX, ATTACH_SIDE, ATTACH_MAX, FEATHER, ALIGN, AI_BADGE, hexOf, Poly, alignPad, exportMaskAlpha, scopeMaskU8, partMask, kindKey, sameKindHexes, scopeLabel, checkImportFile, checkImportSize, shrinkPlan, fitUnder, createHistory, fileStem, normalizeCapture, pct, idInfo, captureSync, captureStep, scopeMaskFeathered, lruGet, lruSet, capsLimit};
+/* 첨부 이미지는 "프로젝트 저장" 때 저장소에 올린다(c_draw.js dwgFlush와 같은 방식). 저장하지 않고 닫으면 메모리(IMG)에만 있다가 사라져 고아 이미지 문서가 남지 않는다.
+   PEND = 아직 안 올라간 첨부의 imageRef. 임시 저장본(Store.saveDraft)에는 PEND 첨부를 넣지 않고(stripPending), 저장할 때 이미지가 없는 보류 참조는 빼서 없는 이미지를 가리키는 참조가 저장되지 않게 한다 */
+const PEND = new Set();
+const memImg = () => typeof IMG !== 'undefined' ? IMG : null;
+function stripPending(p){ if(p && Array.isArray(p.renders)) p.renders = p.renders.filter(r => !(r && PEND.has(r.imageRef))); return p; }
+async function flushPending(p, owner){
+  const dropped = []; if(!p || !Array.isArray(p.renders)) return dropped; const M = memImg();
+  for(const r of p.renders.slice()){
+    const id = r && r.imageRef; if(!PEND.has(id)) continue;
+    if(owner && Store.ownerKey() !== owner) throw {code: 'session-changed'};
+    if(M && M.has(id)){ await Store.keepImage(id, M.get(id)); PEND.delete(id); }
+    else { PEND.delete(id); p.renders = p.renders.filter(x => x !== r); dropped.push(id); }   /* 이미지가 사라진 보류 첨부(로그아웃 등)는 참조째 뺀다 */
+  }
+  return dropped;
+}
+/* flushPending 은 뺀 imageRef 목록을 돌려준다.
+   임시 저장본 복원 등으로 들어온 첨부 가운데 이미지가 어디에도 없는 것(보류도 아니고 저장소에도 없음)을 뺀다. 뺀 개수를 돌려준다 */
+async function pruneMissing(p){
+  if(!p || !Array.isArray(p.renders) || !p.renders.length) return 0; const keep = [];
+  for(const r of p.renders){   /* 문서가 확실히 없을 때(false)만 뺀다. 읽기 오류·권한 등으로 모르면(null) 남긴다 → 오프라인에서 정상 첨부를 지우지 않음 */
+    const id = r && r.imageRef; let ex = false;
+    if(id && PEND.has(id)) ex = true; else if(id){ try{ ex = await Store.imageExists(id, p.ownerUid); }catch(e){ ex = null; } }
+    if(ex !== false) keep.push(r);
+  }
+  const n = p.renders.length - keep.length; p.renders = keep; return n;
+}
+function dropAttached(id){ const M = memImg(); if(PEND.has(id)){ PEND.delete(id); if(M) M.delete(id); } else Store.dropImage(id); }
+const API = {MAX_UNDO, PREVIEW_MAX, IMPORT_MAX, ATTACH_SIDE, ATTACH_MAX, FEATHER, ALIGN, AI_BADGE, hexOf, Poly, alignPad, exportMaskAlpha, scopeMaskU8, partMask, kindKey, sameKindHexes, scopeLabel, checkImportFile, checkImportSize, shrinkPlan, fitUnder, createHistory, dataUrlBytes, fileStem, normalizeCapture, pct, idInfo, captureSync, captureStep, scopeMaskFeathered, binMask, onCount, PEND, stripPending, flushPending, pruneMissing, lruGet, lruSet, capsLimit};
 if(typeof document === 'undefined') return API;
 
 /* ── 화면 ── */
@@ -4094,6 +4161,7 @@ const CSS = `
 .studio{display:grid;grid-template-columns:280px minmax(0,1fr) 320px;height:100%;min-height:0;background:var(--paper)}
 .st-left,.st-right{min-height:0;overflow:auto;font-size:var(--fs-small)}
 .st-left{border-right:1px solid var(--line);padding:12px 16px 16px;display:grid;gap:10px;align-content:start}
+.st-srcbox{display:grid;gap:10px;align-content:start}
 .st-left h2,.st-right h2{font-size:var(--fs-small);font-weight:800;padding-top:8px}
 .st-right{border-left:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr);align-content:start}
 .st-center{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0;min-width:0;background:var(--mist)}
@@ -4105,7 +4173,7 @@ const CSS = `
 .st-view{position:relative;outline:0;touch-action:none;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
 .st-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .st-view .st-ovl{cursor:crosshair} .st-view[data-tool="pick"] .st-ovl{cursor:pointer} .st-view[data-view="before"] .st-ovl{cursor:default}
-.st-badge{position:absolute;left:10px;top:10px;background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:2px 8px;font-weight:600;font-size:var(--fs-small);pointer-events:none;z-index:2}
+.st-badge{position:absolute;left:10px;top:10px;max-width:55%;background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:2px 8px;font-weight:600;font-size:var(--fs-small);pointer-events:none;z-index:2}
 .st-legend{position:absolute;right:10px;top:10px;display:flex;gap:10px;background:rgba(255,255,255,.92);border-radius:4px;padding:2px 8px;font-size:var(--fs-small);pointer-events:none;z-index:2;white-space:nowrap}
 .st-legend i{display:inline-block;width:10px;height:10px;border:1px solid var(--ink);vertical-align:-1px;margin-right:4px} .st-legend i.p{background:rgba(0,0,0,.45)} .st-legend i.e{background:rgba(179,38,30,.4);border-color:var(--danger)}
 .st-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);border-radius:4px;padding:1px 6px;white-space:nowrap;font-size:var(--fs-small);z-index:3;transform:translate(12px,12px)}
@@ -4124,7 +4192,9 @@ const CSS = `
 .st-temp-note{position:sticky;top:0;z-index:5;background:var(--mist);border-bottom:1px solid var(--line);padding:6px 12px;font-size:var(--fs-small)}
 /* 마운트 폭이 좁으면(설계 화면 가운데 무대 안에 붙을 때 등) 이미지를 위에, 두 패널을 아래 두 칸으로. 더 좁으면(휴대폰) 한 칸: 이미지 → 보정 → 원본·첨부 */
 @container studio (max-width:1099px){.studio{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto;min-height:100%}.st-center{grid-column:1/-1;order:-1}.st-stage{height:min(46dvh,440px)}.st-left{border-top:1px solid var(--line)}.st-right{border-left:0;border-top:1px solid var(--line);grid-template-rows:auto auto}.st-pane{overflow:visible}}
-@container studio (max-width:759px){.studio{grid-template-columns:minmax(0,1fr)}.st-right{order:0}.st-left{order:1;border-right:0}.st-stage{height:min(56dvh,420px);padding:8px}}
+@container studio (max-width:759px){.studio{grid-template-columns:minmax(0,1fr)}.st-stage{height:min(56dvh,420px);padding:8px}
+  /* 휴대폰 한 칸: 이미지 → 원본·캡처 목록(바로 아래) → 보정 → 주고받기·첨부. .st-left를 풀어(display:contents) 원본 묶음만 앞으로 */
+  .st-left{display:contents}.st-srcbox{order:0;padding:12px 16px;border-top:1px solid var(--line)}.st-right{order:1}.st-left>:not(.st-srcbox){order:2;margin:0 16px 10px}.st-left>h2{padding-top:12px;border-top:1px solid var(--line);margin:0;padding-left:16px;padding-right:16px}.st-left>.st-attach{margin-bottom:16px}}
 @media (pointer:coarse){.st-bar .seg button{min-height:44px}}`;
 const OFFS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const FONT = '"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif';
@@ -4171,16 +4241,23 @@ function buildPreview(st){
 function maskU8(st, type){
   const key = type === 'protect' ? 'p' : 'e', rev = type === 'protect' ? st.pRev : st.eRev, c = st.snapCache;
   if(c[key] && c[key].rev === rev) return c[key];
-  let u8 = null, count = 0;
-  if(rev > 0){ const d = (type === 'protect' ? st.pctx : st.ectx).getImageData(0, 0, st.W, st.H).data; u8 = new Uint8Array(st.W * st.H); for(let i = 0; i < u8.length; i++){ const a = d[i * 4 + 3]; u8[i] = a; if(a) count++; } if(!count) u8 = null; }
-  return (c[key] = {rev, u8, count});
+  let u8 = null, any = 0;
+  if(rev > 0){ const d = (type === 'protect' ? st.pctx : st.ectx).getImageData(0, 0, st.W, st.H).data; u8 = new Uint8Array(st.W * st.H); for(let i = 0; i < u8.length; i++){ const a = d[i * 4 + 3]; u8[i] = a; if(a) any++; } if(!any) u8 = null; }
+  return (c[key] = {rev, u8, any, count: onCount(u8)});   /* any = 조금이라도 칠한 픽셀(그리기·보관용), count = ≥128(경계 규칙: 범위·%·내보내기) */
+}
+/* 내보내기 마스크의 수정(투명) 픽셀 수 = 수정 ≥128 − 보호 ≥128 − 16px 정렬 여백. % 표시용, 두 마스크 rev로 캐시 */
+function exportEditCount(st){
+  const k = st.pRev + ':' + st.eRev; if(st.expEdit && st.expEdit.k === k) return st.expEdit.n;
+  const e = maskU8(st, 'edit'); let n = 0;
+  if(e.count){ const a = exportMaskAlpha(e.u8, maskU8(st, 'protect').u8, st.W, st.H); for(let i = 0; i < a.length; i++) if(!a[i]) n++; }
+  st.expEdit = {k, n}; return n;
 }
 function restoreMask(st, type, u8){
   const x = type === 'protect' ? st.pctx : st.ectx; x.clearRect(0, 0, st.W, st.H);
   if(u8){ const im = x.createImageData(st.W, st.H), d = im.data; for(let i = 0; i < u8.length; i++){ if(u8[i]){ const j = i * 4; d[j] = d[j + 1] = d[j + 2] = 255; d[j + 3] = u8[i]; } } x.putImageData(im, 0, 0); }
   if(type === 'protect') st.pRev++; else st.eRev++;
-  let count = 0; if(u8) for(let i = 0; i < u8.length; i++) if(u8[i]) count++;   /* % 표시가 되돌리기 뒤에도 맞도록 실제 개수 */
-  st.snapCache[type === 'protect' ? 'p' : 'e'] = {rev: type === 'protect' ? st.pRev : st.eRev, u8: count ? u8 : null, count};
+  let any = 0; if(u8) for(let i = 0; i < u8.length; i++) if(u8[i]) any++;   /* % 표시가 되돌리기 뒤에도 맞도록 실제 개수 */
+  st.snapCache[type === 'protect' ? 'p' : 'e'] = {rev: type === 'protect' ? st.pRev : st.eRev, u8: any ? u8 : null, any, count: onCount(u8)};
 }
 const snapshot = st => { const p = maskU8(st, 'protect'), e = maskU8(st, 'edit'); return {P: clone(st.P), en: Object.assign({}, st.en), scope: st.scope, sel: Array.from(st.sel), sameKind: st.sameKind, protect: p.u8, edit: e.u8, ai: st.ai, view: st.view}; };
 function commit(st, before){ if(before) st.hist.push(before); }
@@ -4222,7 +4299,7 @@ function renderFull(st){
   try{ try{ E.setBase(base, st.W, st.H); }catch(e){ E.dispose(); E = RenderAdjust.createCPU(); E.setBase(base, st.W, st.H); }
     E.setMask(scopeFull(st)); out = E.render(st.P, st.en, Math.max(1, Math.round(st.W / st.prevW)));
     const band = st.ai ? Math.round(st.H * .03) + 8 : 0, c = cvs(st.W, st.H + band), x = c.getContext('2d'); x.drawImage(out, 0, 0);
-    if(band){ x.fillStyle = '#fff'; x.fillRect(0, st.H, st.W, band); x.fillStyle = '#171819'; x.font = '600 ' + Math.max(10, Math.round(band * .5)) + 'px ' + FONT; x.textBaseline = 'middle'; x.fillText(AI_BADGE, Math.round(st.W * .012), st.H + band / 2); }
+    if(band){ x.fillStyle = '#fff'; x.fillRect(0, st.H, st.W, band); x.fillStyle = '#171819'; x.font = '600 ' + Math.max(10, Math.round(band * .5)) + 'px ' + FONT; x.textBaseline = 'middle'; x.fillText(badgeText(st.ai), Math.round(st.W * .012), st.H + band / 2); }
     return c;
   } finally { E.dispose(); }
 }
@@ -4245,10 +4322,10 @@ function mount(el){
   ui.attach = h('button', {type: 'button', class: 'btn sm', text: '프로젝트에 첨부', onclick: () => cur && attach(cur)});
   ui.attachList = h('ul', {class: 'st-attach', 'aria-label': 'Render 첨부 목록'});
   const left = h('aside', {class: 'st-left', 'aria-label': '원본과 주고받기'},
-    h('h2', {text: '원본'}), h('div', {class: 'st-src'}, ui.thumb, h('div', null, ui.srcName, ui.srcInfo)),
-    h('label', {class: 'fld'}, h('span', {text: '캡처 목록'}), h('span', {class: 'inp'}, ui.capList)),
-    h('p', {class: 'note', text: '원본은 3D 화면의 캡처입니다. 파일 열기는 없습니다.'}),
-    h('h2', {text: 'Render Room과 주고받기'}),
+    h('div', {class: 'st-srcbox'}, h('h2', {text: '원본'}), h('div', {class: 'st-src'}, ui.thumb, h('div', null, ui.srcName, ui.srcInfo)),
+      h('label', {class: 'fld'}, h('span', {text: '캡처 목록'}), h('span', {class: 'inp'}, ui.capList)),
+      h('p', {class: 'note', text: '원본은 3D 화면의 캡처입니다. 파일 열기는 없습니다.'})),
+    h('h2', {text: '외부 보정 앱(Render Room)과 주고받기'}),
     h('button', {type: 'button', class: 'btn sm', text: '내보내기', onclick: () => cur && exportAll(cur)}),
     ui.exportNote = h('p', {class: 'note', text: EXPORT_NOTE(true)}),
     h('button', {type: 'button', class: 'btn sm', text: '완성 이미지 불러오기', onclick: () => { if(cur) ui.fileIn.click(); }}), ui.fileIn,
@@ -4283,7 +4360,8 @@ function mount(el){
   ui.tabAdj = h('button', {type: 'button', 'aria-pressed': 'true', text: '보정', onclick: () => showTab('adjust')});
   ui.tabAi = h('button', {type: 'button', 'aria-pressed': 'false', text: 'AI 수정', onclick: () => showTab('ai')});
   ui.adjust = h('div', {class: 'st-pane'}); ui.aiStat = h('p', {class: 'note'});
-  ui.ai = h('div', {class: 'st-pane st-ai', hidden: true}, h('p', null, h('b', {text: 'AI 수정은 2단계에서 준비 중입니다.'})), h('p', {class: 'note', text: '유료 AI 호출(실사화·부분 수정)은 중계 서버 방식이 정해진 뒤 붙습니다. 지금은 이미지 위에서 보호(검정)·수정(빨강) 영역을 그려 "내보내기"로 Render Room에 전달하고, 완성 이미지를 "완성 이미지 불러오기"로 받아 프로젝트에 첨부할 수 있습니다.'}), ui.aiStat);
+  /* AI 실행 패널은 c_ai.js(KS.ai)가 이 칸 끝에 붙인다. 여기서는 Render Room 경로 안내와 마스크 현황만 */
+  ui.ai = h('div', {class: 'st-pane st-ai', hidden: true}, h('p', {class: 'note', text: '수정할 곳은 이미지 위에서 보호(검정)·수정(빨강)으로 칠합니다. 외부 Render Room을 쓸 때는 "내보내기"로 보내고 결과를 "완성 이미지 불러오기"로 받습니다.'}), ui.aiStat);
   const right = h('aside', {class: 'st-right', 'aria-label': '보정과 AI 수정'}, h('div', {class: 'tabs', role: 'tablist'}, ui.tabAdj, ui.tabAi), ui.adjust, ui.ai);
   buildAdjustPanel();
   root.textContent = ''; root.append(h('div', {class: 'studio'}, left, center, right));
@@ -4367,7 +4445,7 @@ function curveEditor(){
    (되돌리기 기록은 마스크 배열을 들고 있어 함께 비운다) */
 function releaseFull(st){
   if(!st.img) return;
-  const keep = t => maskU8(st, t).count ? (t === 'protect' ? st.mProtect : st.mEdit).toDataURL('image/png') : null;
+  const keep = t => maskU8(st, t).any ? (t === 'protect' ? st.mProtect : st.mEdit).toDataURL('image/png') : null;
   st.saved = {p: keep('protect'), e: keep('edit')};
   st.img = st.idImg = st.idFull = st.mProtect = st.mEdit = st.pctx = st.ectx = st.prevOrig = st.prevBase = st.idDispData = null;
   st.dispCache = new Map(); st.dispKey = ''; st.snapCache = {}; st.hist = createHistory(MAX_UNDO); st.pending = null; st.hover = null; Poly.escape(st.poly);
@@ -4412,12 +4490,13 @@ function syncPanel(st){
   ui.sameKind.checked = st.sameKind; ui.brush.value = st.brush; ui.brushVal.textContent = st.brush;
   ui.view.dataset.tool = st.tool; ui.view.dataset.view = st.view; ui.cmpRow.hidden = st.view !== 'compare'; ui.cmp.value = Math.round(st.cmp * 1000);
   ui.badge.hidden = !st.ai; ui.undo.textContent = '되돌리기 ' + st.hist.size + '/' + MAX_UNDO; ui.undo.disabled = !st.hist.size;
-  ui.footNote.textContent = (st.ai ? 'Save PNG는 아래 여백에 "' + AI_BADGE + '"을 함께 새깁니다. ' : '') + 'Save PNG는 원본 픽셀 크기로 같은 보정을 적용해 내려받습니다(프로젝트에는 저장하지 않음).';
+  if(st.ai) ui.badge.textContent = badgeText(st.ai);
+  ui.footNote.textContent = (st.ai ? 'Save PNG는 아래 여백에 "' + badgeText(st.ai) + '"을 함께 새깁니다. ' : '') + 'Save PNG는 원본 픽셀 크기로 같은 보정을 적용해 내려받습니다(프로젝트에는 저장하지 않음).';
   const hasRegion = maskU8(st, 'edit').count > 0, lab = scopeLabel(st.sel, st.entries, hasRegion), canSel = lab !== '전체';
   ui.scope.options[1].textContent = canSel ? lab : '선택 부위(없음)'; ui.scope.options[1].disabled = !canSel; ui.scope.value = canSel && st.scope === 'sel' ? 'sel' : 'all';
   ui.rows.forEach(r => r._sync && r._sync(st));
   const E = engine; ui.glNote.textContent = E && !E.gl ? 'WebGL을 쓸 수 없어 2D(JS)로 계산합니다. 반영이 느릴 수 있습니다.' : 'WebGL 보정 · 슬라이더를 움직이는 즉시 반영, 저장은 원본 크기에 같은 수식.';
-  const n = st.W * st.H; ui.aiStat.textContent = '보호 ' + pct(maskU8(st, 'protect').count, n) + '% · 수정 ' + pct(maskU8(st, 'edit').count, n) + '% (내보내기 마스크 기준)';
+  const n = st.W * st.H; ui.aiStat.textContent = '보호 ' + pct(maskU8(st, 'protect').count, n) + '% · 수정 ' + pct(exportEditCount(st), n) + '% (내보내기 마스크 기준)';
 }
 function renderAll(st){ if(!ui || st !== cur || !st.prevOrig) return; syncPanel(st); scheduleRender(st); redrawOverlay(st); }
 function scheduleRender(st){ if(raf) return; raf = requestAnimationFrame(() => { raf = 0; if(st === cur && st.prevOrig) renderImage(st); }); }
@@ -4456,7 +4535,7 @@ function redrawOverlay(st){
   if(!tmp || tmp.width !== w || tmp.height !== hh) tmp = cvs(w, hh); const t = tmp.getContext('2d'), dpr = w / Math.max(1, o.clientWidth || w);
   const paint = (mask, color) => { t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, w, hh); t.drawImage(mask, 0, 0, w, hh); t.globalCompositeOperation = 'source-in'; t.fillStyle = color; t.fillRect(0, 0, w, hh); x.drawImage(tmp, 0, 0); };
   const ring = (mask, color, px) => { t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, w, hh); OFFS.forEach(([dx, dy]) => t.drawImage(mask, dx * px, dy * px, w, hh)); t.globalCompositeOperation = 'destination-out'; t.drawImage(mask, 0, 0, w, hh); t.globalCompositeOperation = 'source-in'; t.fillStyle = color; t.fillRect(0, 0, w, hh); x.drawImage(tmp, 0, 0); };
-  const pOn = maskU8(st, 'protect').count > 0, eOn = maskU8(st, 'edit').count > 0;
+  const pOn = maskU8(st, 'protect').any > 0, eOn = maskU8(st, 'edit').any > 0;
   if(eOn) paint(st.mEdit, 'rgba(179,38,30,.4)');
   if(pOn){ x.globalCompositeOperation = 'destination-out'; x.drawImage(st.mProtect, 0, 0, w, hh); x.globalCompositeOperation = 'source-over'; paint(st.mProtect, 'rgba(0,0,0,.45)'); }   /* 겹치면 보호 우선 */
   if(eOn) ring(st.mEdit, '#b3261e', dpr);
@@ -4565,13 +4644,13 @@ async function attach(st){
     const full = renderFull(st), webp = supportsWebp(), type = webp ? 'image/webp' : 'image/jpeg';
     const enc = (side, q) => { const p = shrinkPlan(full.width, full.height, side), c = cvs(p.w, p.h), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, p.w, p.h); x.drawImage(full, 0, 0, p.w, p.h); return c.toDataURL(type, q); };
     const fit = fitUnder(enc, {side: ATTACH_SIDE, q: .84, maxLen: ATTACH_MAX}); if(!fit){ say('0.7MB 아래로 줄이지 못했습니다.'); return; }
-    const plan = shrinkPlan(full.width, full.height, fit.side), imageRef = await Store.putImage(fit.out);
+    const plan = shrinkPlan(full.width, full.height, fit.side), imageRef = rid('i'); IMG.set(imageRef, fit.out); PEND.add(imageRef);   /* 저장소에는 프로젝트를 저장할 때 올린다(flushPending) */
     S.cur.renders = Array.isArray(S.cur.renders) ? S.cur.renders : [];
-    S.cur.renders.push({id: rid('r'), imageRef, at: Date.now(), ai: !!st.ai, model: null, size: [plan.w, plan.h], format: webp ? 'webp' : 'jpeg', bytes: fit.out.length,
+    S.cur.renders.push({id: rid('r'), imageRef, at: Date.now(), ai: !!st.ai, model: null, aiTask: st.ai && st.ai.task || null, noProposal: !!(st.ai && st.ai.noProposal), demo: !!(st.ai && st.ai.demo), size: [plan.w, plan.h], format: webp ? 'webp' : 'jpeg', byteSize: dataUrlBytes(fit.out),   /* 실제 바이트. 옛 저장분의 bytes(글자 수)는 읽지 않는다 */
       source: {capturedAt: st.cap.meta.capturedAt || null, camera: st.cap.meta.camera || st.cap.cam || null, size: [st.W, st.H], sceneHash: st.cap.meta.sceneHash || null, projectId: st.cap.meta.projectId || null},
       adjust: {params: clone(st.P), enabled: Object.assign({}, st.en), scope: st.scope}});
     markEdited(); renderAttachList();
-    say('프로젝트에 첨부했습니다(' + plan.w + '×' + plan.h + ', ' + Math.round(fit.out.length / 1024) + 'KB). "프로젝트 저장"을 눌러야 계정에 저장됩니다. 제안서에는 넣지 않습니다.');
+    say('프로젝트에 첨부했습니다(' + plan.w + '×' + plan.h + ', ' + Math.round(dataUrlBytes(fit.out) / 1024) + 'KB). "프로젝트 저장"을 눌러야 계정에 저장됩니다. ' + (!st.ai ? '제안서에는 넣지 않습니다.' : st.ai.noProposal ? '가구·소품 추가 결과라 제안서에는 넣지 않습니다.' : '다음 고객 제안부터 "참고(AI 실사화 · 실제 제품과 다를 수 있음)"로 들어갑니다.'));
   }catch(e){ say(e && e.code === 'quota_exceeded' ? '이 브라우저 저장 공간이 부족합니다.' : '첨부하지 못했습니다.'); } finally { ui.attach.disabled = false; }
 }
 /* 첨부·빼기 뒤 저장 상태 글까지 갱신(c_draw.js dwgMarkEdited와 같은 방식) */
@@ -4583,8 +4662,39 @@ function renderAttachList(){
   list.slice().reverse().forEach(r => {
     const im = h('img', {alt: 'Render 첨부'}); Store.getImage(r.imageRef).then(u => { if(safeImg(u)) im.src = u; }).catch(() => {});
     ul.append(h('li', null, im, h('div', null, h('b', {text: (r.ai ? 'AI 실사화' : '3D 보정') + ' · ' + day(r.at)}), h('span', {class: 'note', text: (Array.isArray(r.size) ? r.size.join('×') : '') + (r.ai ? ' · 실제 제품과 다를 수 있음' : '')})),
-      h('button', {type: 'button', class: 'btn sm quiet', text: '빼기', onclick: () => { S.cur.renders = S.cur.renders.filter(x => x !== r); markEdited(); Store.dropImage(r.imageRef); renderAttachList(); }})));
+      h('button', {type: 'button', class: 'btn sm quiet', text: '빼기', onclick: () => { S.cur.renders = S.cur.renders.filter(x => x !== r); markEdited(); dropAttached(r.imageRef); renderAttachList(); }})));
   });
+}
+/* ── AI 실행 연결(c_ai.js 패널이 부른다) ── */
+/* 실행 입력: 원본 beauty PNG, 내보내기와 같은 마스크(알파 0 = 수정 영역), 선택 부위 이름, 카메라 보조값, 캡처 meta */
+async function aiInputs(){
+  const st = cur; if(!st || !st.img) return null;
+  const prot = maskU8(st, 'protect'), edit = maskU8(st, 'edit'), alpha = exportMaskAlpha(edit.u8, prot.u8, st.W, st.H);
+  const mc = cvs(st.W, st.H), mx = mc.getContext('2d'), im = mx.createImageData(st.W, st.H); let editPx = 0;
+  for(let i = 0; i < alpha.length; i++){ im.data[i * 4 + 3] = alpha[i]; if(!alpha[i]) editPx++; } mx.putImageData(im, 0, 0);
+  const mask = await new Promise(r => mc.toBlob(r, 'image/png'));
+  const names = Array.from(st.sel).map(hx => { const e = (st.entries || []).find(x => x.hex === hx); return e && e.name; }).filter(x => typeof x === 'string' && x).map(x => x.slice(0, 60)).slice(0, 20);
+  const fov = st.cap.cam && Number(st.cap.cam.fov), camHint = Number.isFinite(fov) ? {fov} : null;   /* 카메라는 화각만 보조값으로(좌표·프로젝트 정보는 보내지 않음) */
+  return {image: st.cap.beauty, mask, editPx, W: st.W, H: st.H, parts: names, camHint, clientRef: {capturedAt: st.cap.meta.capturedAt || null, sceneHash: st.cap.meta.sceneHash || null, projectId: st.cap.meta.projectId || null}};
+}
+/* 결과 받기: 같은 크기만 After로, 기본 보기 Compare, 되돌리기 가능. 적용/취소 전까지 aiPending에 이전 상태를 둔다 */
+async function aiResult(dataUrl, info){
+  const st = cur; if(!st || typeof dataUrl !== 'string' || !/^data:image\/png;base64,/.test(dataUrl)) return false;
+  let img = null; try{ img = await loadImg(dataUrl); }catch(e){ img = null; }
+  if(!img || st !== cur){ say('AI 결과 이미지를 읽지 못했습니다.'); return false; }
+  const sz = checkImportSize({w: img.naturalWidth, h: img.naturalHeight}, {w: st.W, h: st.H}); if(!sz.ok){ say(sz.reason); return false; }
+  info = info || {};
+  const before = snapshot(st); st.aiPending = before;
+  st.ai = {img, name: 'AI', size: 0, at: Date.now(), task: info.task || 'photoreal', noProposal: !!info.noProposal, demo: !!info.demo, cost: Number(info.cost) || 0};
+  buildPreview(st); st.view = 'compare'; commit(st, before); renderAll(st);
+  return true;
+}
+/* 적용: 그대로 둔다. 취소: AI 결과 전 상태(이미지·보기)로 돌아간다(되돌리기 기록에 남김) */
+function aiDecide(keep){
+  const st = cur; if(!st || !st.aiPending) return false;
+  const before = st.aiPending; st.aiPending = null;
+  if(!keep){ const now = snapshot(st); st.ai = before.ai; st.view = before.view; buildPreview(st); commit(st, now); renderAll(st); }
+  return true;
 }
 /* ── 공개 API ── */
 /* 같은 캡처를 두 번 여는 경쟁(sendToRender의 open 직후 onStage('studio')가 KS.lastCapture로 다시 여는 경우)은 한 번으로 합친다 */
@@ -4633,23 +4743,22 @@ function hookStage(){
   K.onStage = function(name){ if(typeof prev === 'function'){ try{ prev.apply(this, arguments); }catch(e){} } onStage(name); };
 }
 hookStage();
-return Object.assign(API, {open, mount, onStage, syncCapture, current: () => cur, captures: CAPS});
+return Object.assign(API, {open, mount, onStage, syncCapture, aiInputs, aiResult, aiDecide, pending: PEND, current: () => cur, captures: CAPS});
 })();
 if(typeof window !== 'undefined'){ window.KS = window.KS || {}; window.KS.studio = RenderStudio; }
 /* ───────── Video 탭 (개발2팀 작업자 C): 평면 미니맵에 카메라 지점 2–8개 → three.js 미리보기 재생 → WebM 녹화. 비용 0, 외부 호출 없음.
    데이터: S.cur.campath = {schema:'klant-campath/1', unit:'mm', duration_s:30(5–60), fps:30, interp:'catmull-rom', ease:'in-out',
            points:[{t:초(0 = 시작, 마지막 = duration_s), pos:[x,y,z], tgt:[x,y,z], fov:40}, … 2–8개]} — 프로젝트와 함께 저장된다(견적·치수 값은 건드리지 않음).
    좌표(3D디자인1 §4): mm. x 정면 벽을 따라 0..W(보는 사람 기준 왼→오), y 위 0..H, z 정면 벽 0에서 보는 사람 쪽으로 0..D. 평면은 정면 벽이 위.
-   3D 장면(m) = (x·0.001 − W·0.001/2, y·0.001, z·0.001). 변환은 CAMPATH.toScene / CAMPATH.toMm 한 쌍만 쓴다.
-   b_view.js는 고치지 않는다. 공개 API만 쓴다: V.putCam, V.getCam, V.need, V.canvas, V.r, V.cam, V.controls, V.fit, V.markG, V.selObjs. */
+   3D 장면(m) = (x·0.001 − W·0.001/2, y·0.001, z·0.001). 변환은 b_view.js V.toScene / V.toMm 한 쌍(CAMPATH.toScene/toMm는 그 별칭)만 쓴다.
+   공개 API만 쓴다: V.toScene, V.toMm, V.putCam, V.getCam, V.need, V.canvas, V.r, V.cam, V.controls, V.fit, V.markG, V.selObjs. */
 const CAMPATH = (() => {
   const SCHEMA = 'klant-campath/1', MIN_POINTS = 2, MAX_POINTS = 8, FPS = 30, EYE_MM = 1450, TARGET_H = .47;
   const DURATION = {min: 5, max: 60, def: 30}, FOV = {min: 20, max: 65, def: 40};
   const fin = v => { const n = Number(v); return Number.isFinite(n) ? n : NaN; };
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
   const vec3 = a => Array.isArray(a) && a.length === 3 && a.every(n => Number.isFinite(n));
-  const toScene = (mm, roomW) => [mm[0] * .001 - roomW * .001 / 2, mm[1] * .001, mm[2] * .001];
-  const toMm = (m, roomW) => [Math.round(m[0] * 1000 + roomW / 2), Math.round(m[1] * 1000), Math.round(m[2] * 1000)];
+  const toScene = (mm, roomW) => V.toScene(mm, roomW), toMm = (m, roomW) => V.toMm(m, roomW);   /* 변환 함수는 b_view.js V.toScene/V.toMm 하나 */
   const clampDuration = v => { const n = fin(v); return Number.isFinite(n) ? lim(Math.round(n), DURATION.min, DURATION.max) : DURATION.def; };
   const clampFov = v => { const n = fin(v); return Number.isFinite(n) ? lim(Math.round(n), FOV.min, FOV.max) : FOV.def; };
   /* 등간격 시간 배분: t_i = i · duration_s / (n − 1). 첫 지점 0, 마지막 지점은 정확히 duration_s. */
@@ -4749,7 +4858,7 @@ if(typeof window !== 'undefined' && typeof document !== 'undefined') (function()
 .vs .vs-time{font-variant-numeric:tabular-nums;white-space:nowrap}
 .vs video{display:block;width:100%;max-width:360px;max-height:200px;background:#000;border-radius:6px}
 .vs-out{display:grid;gap:6px}
-.vs-lock{position:absolute;inset:0;z-index:5;display:grid;place-content:center;gap:10px;text-align:center;background:rgba(255,255,255,.3);color:var(--ink);font-size:var(--fs-big);cursor:progress}
+.vs-lock{position:fixed;inset:0;z-index:60;display:grid;place-content:center;gap:10px;text-align:center;background:rgba(255,255,255,.3);color:var(--ink);font-size:var(--fs-big);cursor:progress}
 .vs-lock b{font-weight:800}.vs-lock span{font-size:var(--fs-small)}`;
   const vec3 = a => Array.isArray(a) && a.length === 3 && a.every(n => Number.isFinite(n));
   const cur = () => (typeof S !== 'undefined' && S.cur) || null;
@@ -4895,12 +5004,12 @@ if(typeof window !== 'undefined' && typeof document !== 'undefined') (function()
     const ui = VS.ui; if(!ui || !ui.map.isConnected) return; const g = ui.map.getContext('2d'); if(!g) return;
     const p = cur(); const L = layout(); g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); g.clearRect(0, 0, L.w, L.hh);
     const font = getComputedStyle(ui.map).fontFamily || 'sans-serif';
-    if(!p || !VS.cp){ g.fillStyle = '#666c68'; g.font = '400 13px ' + font; g.textAlign = 'center'; g.fillText('프로젝트를 열면 평면이 보입니다.', L.w / 2, L.hh / 2); return; }
+    if(!p || !VS.cp){ g.fillStyle = '#666c68'; g.font = '400 12pt ' + font; g.textAlign = 'center'; g.fillText('프로젝트를 열면 평면이 보입니다.', L.w / 2, L.hh / 2); return; }
     const r = p.room, [x0, y0] = L.toPx(0, 0), [x1, y1] = L.toPx(r.w, r.d);
     g.fillStyle = '#f5f5f3'; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.strokeStyle = '#171819'; g.lineWidth = 1; g.strokeRect(x0 + .5, y0 + .5, x1 - x0 - 1, y1 - y0 - 1);
     g.strokeStyle = '#e9a23b'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0 + 1.5); g.lineTo(x1, y0 + 1.5); g.stroke();   /* 정면 벽(조명 색) */
-    g.fillStyle = '#666c68'; g.font = '400 11px ' + font; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.fillText('정면 벽 · ' + Math.round(r.w).toLocaleString('ko-KR') + ' mm', (x0 + x1) / 2, y0 - 6); g.fillText('깊이 ' + Math.round(r.d).toLocaleString('ko-KR') + ' mm', (x0 + x1) / 2, y1 + 14);
+    g.fillStyle = '#666c68'; g.font = '400 10pt ' + font; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText('정면 벽 · ' + Math.round(r.w).toLocaleString('ko-KR') + ' mm', (x0 + x1) / 2, y0 - 6); g.fillText('깊이 ' + Math.round(r.d).toLocaleString('ko-KR') + ' mm', (x0 + x1) / 2, y1 + 16);
     /* 부품: 평면도(c_workflow.js svgPlan)와 같은 자리 규칙 */
     const post = typeof POST !== 'undefined' ? POST : {w: 40, d: 30, gap: 10};
     (p.parts || []).forEach(q => {
@@ -4921,8 +5030,8 @@ if(typeof window !== 'undefined' && typeof document !== 'undefined') (function()
     });
     cp.points.forEach((pt, i) => {
       const a = L.toPx(pt.pos[0], pt.pos[2]), on = i === VS.sel;
-      g.beginPath(); g.arc(a[0], a[1], 9, 0, Math.PI * 2); g.fillStyle = on ? '#171819' : '#ffffff'; g.fill(); g.strokeStyle = '#171819'; g.lineWidth = on ? 2 : 1; g.stroke();
-      g.fillStyle = on ? '#ffffff' : '#171819'; g.font = '600 11px ' + font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), a[0], a[1] + .5);
+      g.beginPath(); g.arc(a[0], a[1], 10, 0, Math.PI * 2); g.fillStyle = on ? '#171819' : '#ffffff'; g.fill(); g.strokeStyle = '#171819'; g.lineWidth = on ? 2 : 1; g.stroke();
+      g.fillStyle = on ? '#ffffff' : '#171819'; g.font = '600 10pt ' + font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), a[0], a[1] + .5);
     });
     /* 지금 카메라(재생·탐색 위치) */
     if(ok && (VS.playing || VS.t > 0)){ const s = CAMPATH.sample(cp, CAMPATH.ease(Math.min(1, VS.t / d), cp.ease) * d), a = L.toPx(s.pos[0], s.pos[2]), b = L.toPx(s.tgt[0], s.tgt[2]);
@@ -4977,14 +5086,18 @@ if(typeof window !== 'undefined' && typeof document !== 'undefined') (function()
   function home(){ stop(); if(ready(true)){ keepCam(); applyFrame(0); } draw(); buttons(); }
 
   /* ── 녹화: 캔버스를 1280×720으로 고정해 captureStream + MediaRecorder(WebM). 끝나면 크기 복원·내려받기·미리 재생 ── */
+  /* 녹화 잠금: 덮개를 body에 고정(position:fixed)으로 깔아 상단 바·양쪽 패널까지 막고, 나머지 body 자식은 inert(키보드 Tab 포커스도 막음).
+     덮개는 DOM이라 캔버스 captureStream 프레임에는 들어가지 않는다. 바로가기 키(Ctrl+Z·Ctrl+S)는 c_workflow.js가 .vs-lock이 있으면 무시한다 */
   function lock(on){
     VS.el.classList.toggle('vs-busy', on); Array.from(VS.el.querySelectorAll('button,input,select')).forEach(x => { x.disabled = on; });
-    const body = document.getElementById('stageBody');
+    const body = document.body;
     if(on && body && !VS.lockEl){
       const cancel = el('button', {type: 'button', class: 'btn sm', text: '녹화 취소'}); cancel.addEventListener('click', () => cancelRec('녹화를 취소했습니다.'));
-      VS.lockEl = el('div', {class: 'vs-lock', role: 'status', 'aria-live': 'polite'}, el('b', {text: '녹화 중'}), el('span', {id: 'vsLockText', text: '끝날 때까지 화면을 건드리지 마세요.'}), cancel); body.append(VS.lockEl);
+      VS.lockEl = el('div', {class: 'vs-lock', role: 'status', 'aria-live': 'polite'}, el('b', {text: '녹화 중'}), el('span', {id: 'vsLockText', text: '끝날 때까지 화면을 건드리지 마세요.'}), cancel);
+      VS.inert = Array.from(body.children || []).filter(x => !x.inert); VS.inert.forEach(x => { x.inert = true; });
+      body.append(VS.lockEl); try{ cancel.focus(); }catch(e){}
     }
-    if(!on && VS.lockEl){ VS.lockEl.remove(); VS.lockEl = null; }
+    if(!on && VS.lockEl){ VS.lockEl.remove(); VS.lockEl = null; (VS.inert || []).forEach(x => { x.inert = false; }); VS.inert = null; }
     if(!on) buttons();
   }
   function progress(sec, d){ const t = '녹화 중 ' + Math.min(d, Math.floor(sec)) + ' / ' + d + '초'; VS.ui.prog.textContent = t; const s = document.getElementById('vsLockText'); if(s) s.textContent = t + ' · 끝날 때까지 화면을 건드리지 마세요.'; }
@@ -4995,8 +5108,7 @@ if(typeof window !== 'undefined' && typeof document !== 'undefined') (function()
     const mime = recSupport(); if(!mime || VS.rec || !ready()) return; stop();
     const rec = VS.rec = {chunks: [], size: V.r.getSize(new THREE.Vector2()), pr: V.r.getPixelRatio(), hold: CAMPATH.holdCam(V.getCam(), cur()), mime, cancel: false, why: ''};   /* hold: 녹화 전 카메라·프로젝트, finish()에서 같은 프로젝트일 때만 되돌린다 */
     lock(true); V.controls.enabled = false; marks(false); VS.ui.out.hidden = true; VS.ui.prog.textContent = '녹화 준비 중';
-    fixSize(); applyFrame(0);
-    try{ rec.stream = V.canvas.captureStream(CAMPATH.FPS); rec.mr = new MediaRecorder(rec.stream, {mimeType: mime, videoBitsPerSecond: 8e6}); }
+    try{ fixSize(); applyFrame(0); rec.stream = V.canvas.captureStream(CAMPATH.FPS); rec.mr = new MediaRecorder(rec.stream, {mimeType: mime, videoBitsPerSecond: 8e6}); }
     catch(e){ finish(null, '이 브라우저에서 녹화를 시작할 수 없습니다.'); return; }
     rec.mr.ondataavailable = e => { if(e.data && e.data.size) rec.chunks.push(e.data); };
     rec.mr.onerror = () => finish(null, '녹화 중 오류가 났습니다. 다시 시도해 주세요.');
@@ -5068,9 +5180,14 @@ if(typeof window !== 'undefined' && typeof document !== 'undefined') (function()
      on(type, fn) → 해제 함수. type: 'progress' {jobId, kind, phase:'checking'|'sending'|'receiving'} · 'done' {jobId, result} · 'cancel' {jobId} · 'error' {jobId, code, message}
      toDataUrl(result) → 'data:image/png;base64,…' — 화면 연결은 c_studio.js의 "완성 이미지 불러오기" 경로(같은 크기만, AI 배지·PNG 각인, 제안서 제외)로 넘긴다.
    오류 객체: Error{code, message(한국어), retryable:false, retryAfter?}. 서버·공급사 원문은 보여주지 않고 code에 맞는 문구만 쓴다.
-   Render 무대(#stageStudio)의 "AI 수정" 칸에 "AI 실사화 (준비 중)" 패널을 스스로 붙인다(KS.onStage 연결, c_studio.js는 고치지 않음). 실행 버튼은 이 단계에서 늘 꺼져 있다.
+   Render 무대(#stageStudio)의 "AI 수정" 칸에 실행 패널을 스스로 붙인다(KS.onStage 연결). 실행 버튼은 중계 주소가 있거나 미리보기 시연(AI_DEMO)일 때만 켜진다.
+   결과는 KS.studio.aiInputs()/aiResult()/aiDecide()로 Render 무대에 올린다(After·Compare·AI 배지·각인·적용/취소).
    앞부분(순수 로직)은 DOM 없이 node 시험(tests/ai-client.test.js)으로 검증한다. 전역은 RenderAI 와 window.KS.ai 만 만든다. */
 const RenderAI = (() => {
+/* 미리보기판 시연 표시. tools/build.js 가 --preview 빌드에서만 아래 주석 뒤 false를 true로 바꾼다(운영 빌드는 그대로 false — 시험이 확인).
+   true이면: 서버·토큰·네트워크 없이 브라우저 안의 가짜 제공자가 원본에 톤 변환을 한 "예시 결과"를 만든다. 비용 0, "미리보기 시연 · 실제 AI 아님" 표시. */
+const AI_DEMO = /*@ai-demo*/true;
+const DEMO_NOTE = '미리보기 시연 · 실제 AI 아님';
 const OFF = 'AI 기능은 아직 켜지지 않았습니다';
 const LIMIT = {body: 10 * 1024 * 1024, prompt: 1000, camHint: 4096, clientRef: 1024, parts: 20, partName: 60, minPx: 655360, maxPx: 8294400};
 const LIGHTS = ['day', 'evening', 'night'], QUALITY = ['low', 'medium', 'high'], TASKS = ['material', 'lighting', 'remove', 'add'], KINDS = ['photoreal', 'edit'];
@@ -5097,7 +5214,7 @@ const MSG = {
   bad_response: '중계 서버의 답을 읽지 못했습니다.',
   unknown: 'AI 작업을 처리하지 못했습니다.'
 };
-let cfg = {relay: null, fetch: null, getToken: null};
+let cfg = {relay: null, fetch: null, getToken: null, demoRender: null};
 const relayUrl = () => {
   const r = cfg.relay != null ? cfg.relay : (typeof window !== 'undefined' ? window.KLANT_AI_RELAY : null);
   if(typeof r !== 'string') return null; const t = r.trim();
@@ -5193,6 +5310,7 @@ async function getJson(path){
 
 async function estimate(o){
   o = o || {};
+  if(AI_DEMO) return {estimate: {cost_usd: 0, basis: 'demo', model: 'preview-demo'}, budget: null};
   if(!relayUrl()) throw fail('ai_off');
   const kind = o.kind || 'photoreal', w = o.width == null ? 2048 : o.width, h = o.height == null ? 1536 : o.height, q = o.quality || 'high';
   if(!KINDS.includes(kind) || !QUALITY.includes(q)) throw fail('bad_request');
@@ -5202,9 +5320,33 @@ async function estimate(o){
   return b;
 }
 const label = est => {
+  if(AI_DEMO || (est && est.estimate && est.estimate.basis === 'demo')) return '실행 · 예시 · 실제 비용 아님';
   const c = est && (est.estimate ? est.estimate.cost_usd : est.cost_usd);
   return '실행 · 약 $' + (Number.isFinite(c) ? c.toFixed(2) : '—');
 };
+
+/* ── 미리보기 시연용 가짜 제공자(AI_DEMO일 때만). 네트워크 없음: 원본에 브라우저 필터로 톤을 바꾼 이미지를 만든다.
+   부분 수정은 마스크의 수정 영역(알파 0)에만 적용한다. 진짜 AI가 아니므로 결과에 meta.demo=true, 비용 0 ── */
+const DEMO_FILTER = {day: 'saturate(1.12) contrast(1.06) brightness(1.04)', evening: 'sepia(.35) saturate(1.2) brightness(.96)', night: 'brightness(.62) contrast(1.15) saturate(.85) hue-rotate(-12deg)',
+  material: 'hue-rotate(28deg) saturate(1.3)', lighting: 'brightness(1.25) contrast(1.05)', remove: 'blur(6px) brightness(1.02)', add: 'sepia(.5) saturate(1.4)'};
+const wait = (ms, isCancelled) => new Promise((res, rej) => { const t0 = Date.now(), tick = () => { if(isCancelled()) return rej(fail('cancelled')); if(Date.now() - t0 >= ms) return res(); setTimeout(tick, 50); }; tick(); });
+async function demoRenderCanvas(req, light, task){
+  const load = bytes => new Promise((res, rej) => { const u = URL.createObjectURL(new Blob([bytes], {type: 'image/png'})), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(fail('bad_response')); }; im.src = u; });
+  const base = await load(req.image), W = req.width, H = req.height, cv = n => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const out = cv(), x = out.getContext('2d'); x.drawImage(base, 0, 0, W, H);
+  const fx = cv(), fxx = fx.getContext('2d'); fxx.filter = DEMO_FILTER[task] || DEMO_FILTER[light] || DEMO_FILTER.day; fxx.drawImage(base, 0, 0, W, H); fxx.filter = 'none';
+  if(req.mask){ const m = await load(req.mask); fxx.globalCompositeOperation = 'destination-out'; fxx.drawImage(m, 0, 0, W, H); fxx.globalCompositeOperation = 'source-over'; }
+  x.drawImage(fx, 0, 0);
+  return out.toDataURL('image/png').split(',')[1];
+}
+async function demoGenerate(kind, req, job, isCancelled){
+  await wait(500, isCancelled); job.status = 'sending'; emit('progress', {jobId: job.id, kind, phase: 'sending'});
+  await wait(1200, isCancelled); job.status = 'receiving'; emit('progress', {jobId: job.id, kind, phase: 'receiving'});
+  const b64 = await (cfg.demoRender || demoRenderCanvas)(req, req.fields.light, req.fields.task);
+  if(isCancelled()) throw fail('cancelled');
+  if(typeof b64 !== 'string' || !b64) throw fail('bad_response');
+  return {image: {mime: 'image/png', b64}, meta: {provider: 'demo', model: 'preview-demo', cost_usd: 0, cost_basis: 'demo', width: req.width, height: req.height, ai: true, demo: true, clientRef: req.fields.clientRef || null}};
+}
 
 /* ── 실행 ── */
 const JOBS = []; let active = null, seq = 0;
@@ -5216,11 +5358,12 @@ function run(kind, o){
   const job = {id: newId(), kind, task: o && o.task, status: 'checking', at: Date.now(), code: null};
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null; let userCancel = false;
   const p = (async () => {
-    if(!relayUrl()) throw fail('ai_off');
+    if(!AI_DEMO && !relayUrl()) throw fail('ai_off');
     if(active) throw fail('busy');
     active = job; JOBS.push(job); while(JOBS.length > 20) JOBS.shift();
     emit('progress', {jobId: job.id, kind, phase: 'checking'});
     const req = await check(kind, o);
+    if(AI_DEMO){ const b = await demoGenerate(kind, req, job, () => userCancel); return {jobId: job.id, image: b.image, meta: b.meta, noProposal: kind === 'edit' && o.task === 'add'}; }
     const t = await token();
     if(userCancel) throw fail('cancelled');
     const fd = new FormData();
@@ -5259,38 +5402,88 @@ function cancel(){ return active && typeof active.cancel === 'function' ? active
 const jobs = {
   list: () => JOBS.map(j => ({id: j.id, kind: j.kind, task: j.task, status: j.status, at: j.at, code: j.code})),
   get: async id => {
-    if(!relayUrl()) throw fail('ai_off');
+    if(AI_DEMO || !relayUrl()) throw fail(AI_DEMO ? 'job_not_found' : 'ai_off');
     if(typeof id !== 'string' || !/^j[0-9a-z]{6,40}$/.test(id)) throw fail('job_not_found');
     return getJson('/v1/jobs/' + id);
   }
 };
 const toDataUrl = r => 'data:image/png;base64,' + (r && r.image ? r.image.b64 : '');
 function configure(o){ o = o || {}; cfg = Object.assign({}, cfg, o); return API; }
-const API = {OFF, MSG, LIMIT, LIGHTS, QUALITY, TASKS, enabled: () => !!relayUrl(), configure, estimate, label, photoreal, edit, cancel, jobs, on, toDataUrl, pngSize, sizeOk, check};
+const API = {OFF, MSG, LIMIT, LIGHTS, QUALITY, TASKS, DEMO: AI_DEMO, DEMO_NOTE, enabled: () => AI_DEMO || !!relayUrl(), configure, estimate, label, photoreal, edit, cancel, jobs, on, toDataUrl, pngSize, sizeOk, check};
 if(typeof document === 'undefined') return API;
 
-/* ── 화면: Render 무대의 "AI 수정" 칸에 붙는 "AI 실사화 (준비 중)" 패널. 실행 버튼은 이 단계에서 늘 꺼져 있다 ── */
-let panel = null;
+/* ── 화면: Render 무대의 "AI 수정" 칸 끝에 붙는 실행 패널 ──
+   중계 주소가 있거나(운영) 미리보기 시연일 때만 실행 버튼이 켜진다. 결과는 KS.studio.aiResult로 After·Compare에 올리고 적용/취소를 고른다. */
+const KINDS_UI = [['photoreal', '실사화(전체)'], ['material', '부분 수정 · 재질'], ['lighting', '부분 수정 · 조명'], ['remove', '부분 수정 · 지우기'], ['add', '부분 수정 · 가구·소품 추가']];
+let panel = null, runP = null;
+const studio = () => (typeof window !== 'undefined' && window.KS && window.KS.studio) || null;
 function mountPanel(){
   const host = document.querySelector('#stageStudio .st-ai') || document.querySelector('#stageStudio');
   if(!host) return null;
   if(panel && host.contains(panel.root)) return panel;
-  const st = h('p', {class: 'note', id: 'aiRelayState', role: 'status'}), cost = h('p', {class: 'note', id: 'aiRelayCost'});
-  const run = h('button', {type: 'button', class: 'btn sm', id: 'aiRelayRun', disabled: true, text: label(null), title: '준비 중'});
-  const root = h('section', {id: 'aiRelayPanel', class: 'ai-relay', 'aria-labelledby': 'aiRelayTitle', style: 'margin-top:16px;padding-top:12px;border-top:1px solid var(--line)'},
-    h('h3', {id: 'aiRelayTitle', style: 'font-size:var(--fs-big);font-weight:600;margin:0 0 6px', text: 'AI 실사화 (준비 중)'}), st, cost, run,
-    h('p', {class: 'note', text: '결과에는 AI 배지가 붙고 저장 PNG에 표시가 새겨집니다. "가구·소품 추가" 결과는 제안서·견적에 넣지 않습니다.'}));
-  host.append(root); panel = {root, st, cost, run}; return panel;
+  const P = {};
+  P.demo = h('p', {id: 'aiDemoMark', role: 'note', style: 'border:1px solid var(--ink);border-radius:4px;padding:4px 8px;font-weight:600;font-size:var(--fs-small);margin:0 0 8px', text: DEMO_NOTE + ' — 브라우저에서 원본 톤만 바꾼 예시 결과입니다. 비용 없음.'});
+  P.title = h('h3', {id: 'aiRelayTitle', style: 'font-size:var(--fs-big);font-weight:600;margin:0 0 6px'});
+  P.st = h('p', {class: 'note', id: 'aiRelayState', role: 'status'});
+  P.kind = h('select', {class: 'inp', id: 'aiKind', 'aria-label': 'AI 작업 종류', style: 'width:100%'}); KINDS_UI.forEach(([v, t]) => P.kind.append(h('option', {value: v, text: t})));
+  P.light = h('select', {class: 'inp', id: 'aiLight', 'aria-label': '조명', style: 'width:100%'}); [['day', '낮'], ['evening', '저녁'], ['night', '밤']].forEach(([v, t]) => P.light.append(h('option', {value: v, text: t})));
+  P.prompt = h('textarea', {class: 'area', id: 'aiPrompt', maxlength: 1000, rows: 3, placeholder: '요청(선택): 예) 오크 원목 질감, 따뜻한 저녁 분위기', style: 'width:100%;font-size:var(--fs-small)'});
+  P.kindNote = h('p', {class: 'note'});
+  P.cost = h('p', {class: 'note', id: 'aiRelayCost'});
+  P.run = h('button', {type: 'button', class: 'btn sm primary', id: 'aiRelayRun', disabled: true, text: label(null), onclick: () => start()});
+  P.stop = h('button', {type: 'button', class: 'btn sm quiet', id: 'aiRelayCancel', hidden: true, text: '실행 취소', onclick: () => cancel()});
+  P.prog = h('p', {class: 'note', id: 'aiRelayProgress', role: 'status', 'aria-live': 'polite'});
+  P.keep = h('button', {type: 'button', class: 'btn sm primary', id: 'aiKeep', text: '적용', onclick: () => decide(true)});
+  P.drop = h('button', {type: 'button', class: 'btn sm', id: 'aiDrop', text: '취소(원래대로)', onclick: () => decide(false)});
+  P.decide = h('div', {id: 'aiDecide', hidden: true, style: 'display:flex;gap:8px;margin-top:6px'}, P.keep, P.drop);
+  P.kind.addEventListener('change', syncKind);
+  const field = (t, el) => h('label', {style: 'display:block;margin:6px 0;font-size:var(--fs-small)'}, h('span', {class: 'note', text: t}), el);
+  P.root = h('section', {id: 'aiRelayPanel', class: 'ai-relay', 'aria-labelledby': 'aiRelayTitle', style: 'margin-top:16px;padding-top:12px;border-top:1px solid var(--line)'},
+    P.demo, P.title, P.st, field('작업', P.kind), field('조명', P.light), field('요청', P.prompt), P.kindNote, P.cost,
+    h('div', {style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap'}, P.run, P.stop), P.prog, P.decide,
+    h('p', {class: 'note', text: '결과에는 AI 배지가 붙고 저장 PNG에 표시가 새겨집니다. 프로젝트에 첨부한 AI 이미지는 고객 제안에 "참고(AI 실사화 · 실제 제품과 다를 수 있음)"로 들어가며, "가구·소품 추가" 결과는 제안서·견적에 넣지 않습니다.'}));
+  host.append(P.root); panel = P; syncKind(); return panel;
 }
+function syncKind(){
+  if(!panel) return; const k = panel.kind.value;
+  panel.kindNote.textContent = k === 'photoreal' ? '전체 이미지를 실사처럼 바꿉니다. 가구의 형태·치수·배치·색은 유지하도록 요청합니다.'
+    : '이미지 위에 칠한 수정(빨강) 영역만 바꿉니다. 보호(검정)는 그대로 둡니다.' + (k === 'add' ? ' 가구·소품 추가 결과는 제안서·견적에 넣지 않습니다.' : '');
+}
+const busyUi = on => { if(!panel) return; panel.run.disabled = on || !API.enabled();   /* 캡처가 없으면 start()가 안내한다 */ panel.stop.hidden = !on; panel.kind.disabled = panel.light.disabled = panel.prompt.disabled = on; };
+const PHASE = {checking: '입력 확인 중…', sending: AI_DEMO ? '예시 결과 만드는 중…' : '보내는 중…', receiving: AI_DEMO ? '마무리 중…' : 'AI가 만드는 중(10–60초)…'};
+async function start(){
+  const S2 = studio(); if(!panel || runP || !S2) return;
+  const k = panel.kind.value, edit = k !== 'photoreal';
+  panel.decide.hidden = true; panel.prog.textContent = PHASE.checking; busyUi(true);
+  let inp = null; try{ inp = await S2.aiInputs(); }catch(e){ inp = null; }
+  if(!inp){ panel.prog.textContent = '열린 캡처가 없습니다.'; busyUi(false); return; }
+  if(edit && !inp.editPx){ panel.prog.textContent = '부분 수정은 먼저 이미지 위에 수정(빨강) 영역을 칠하세요.'; busyUi(false); return; }
+  const o = {image: inp.image, light: panel.light.value, prompt: panel.prompt.value || undefined, clientRef: inp.clientRef, camHint: inp.camHint || undefined, parts: inp.parts && inp.parts.length ? inp.parts : undefined};
+  if(edit){ o.mask = inp.mask; o.task = k; }
+  const p = edit ? API.edit(o) : API.photoreal(o); runP = p;
+  try{
+    const r = await p;
+    const ok = await S2.aiResult(toDataUrl(r), {task: edit ? k : 'photoreal', noProposal: r.noProposal, demo: !!r.meta.demo, cost: r.meta.cost_usd});
+    panel.prog.textContent = ok ? (r.meta.demo ? '예시 결과를 After에 올렸습니다(' + DEMO_NOTE + ', 비용 0). Compare로 원본과 대조한 뒤 적용 또는 취소하세요.'
+      : '결과를 After에 올렸습니다(비용 약 $' + Number(r.meta.cost_usd || 0).toFixed(2) + '). Compare로 원본과 대조한 뒤 적용 또는 취소하세요.') : '결과를 화면에 올리지 못했습니다.';
+    panel.decide.hidden = !ok;
+  }catch(e){ panel.prog.textContent = e && e.message ? e.message : MSG.unknown; }
+  finally{ if(runP === p) runP = null; busyUi(false); }
+}
+function decide(keep){ const S2 = studio(); if(S2 && S2.aiDecide(keep)){ panel.decide.hidden = true; panel.prog.textContent = keep ? '적용했습니다. "프로젝트에 첨부"로 저장할 수 있습니다.' : '취소했습니다. 원래 이미지로 돌아갔습니다.'; } }
+on('progress', d => { if(panel && runP && PHASE[d.phase]) panel.prog.textContent = PHASE[d.phase]; });
 let reqSeq = 0;
 function refreshPanel(){
   const p = mountPanel(); if(!p) return;
-  p.run.disabled = true; p.run.textContent = label(null);
-  if(!relayUrl()){ p.st.textContent = OFF + '(중계 서버 주소 미설정).'; p.cost.textContent = '예상 비용: 중계 서버 연결 뒤 표시합니다.'; return; }
-  p.st.textContent = '중계 서버에 연결되어 있습니다. 실행은 사장님 승인 뒤 켭니다.'; p.cost.textContent = '예상 비용을 확인하는 중…';
-  const my = ++reqSeq;
-  estimate({kind: 'photoreal'}).then(e => { if(my !== reqSeq) return; p.run.textContent = label(e); p.cost.textContent = '예상 비용(2048×1536, 추정): 약 $' + e.estimate.cost_usd.toFixed(2) + ' · 실행 버튼을 누를 때만 비용이 듭니다.'; },
-    e => { if(my === reqSeq) p.cost.textContent = '예상 비용을 받지 못했습니다: ' + e.message; });
+  const on = API.enabled();
+  p.demo.hidden = !AI_DEMO; p.title.textContent = on ? 'AI 실사화' : 'AI 실사화 (준비 중)';
+  busyUi(!!runP);
+  if(!on){ p.st.textContent = OFF + '(중계 서버 주소 미설정).'; p.cost.textContent = '예상 비용: 중계 서버 연결 뒤 표시합니다.'; p.run.textContent = label(null); return; }
+  p.st.textContent = AI_DEMO ? '미리보기 시연: 서버에 보내지 않고 이 브라우저 안에서 예시 결과를 만듭니다.' : '실행 버튼을 누를 때만 비용이 듭니다(진행 중에는 버튼이 잠깁니다).';
+  if(AI_DEMO){ p.run.textContent = label(null); p.cost.textContent = '비용: 예시 · 실제 비용 아님'; return; }
+  p.cost.textContent = '예상 비용을 확인하는 중…'; const my = ++reqSeq;
+  estimate({kind: 'photoreal'}).then(e => { if(my !== reqSeq) return; p.run.textContent = label(e); p.cost.textContent = '예상 비용(2048×1536, 추정): 약 $' + e.estimate.cost_usd.toFixed(2); },
+    e => { if(my === reqSeq){ p.cost.textContent = '예상 비용을 받지 못했습니다: ' + e.message; p.run.textContent = label(null); } });
 }
 (function hookStage(){
   if(typeof window === 'undefined') return;
@@ -5399,11 +5592,25 @@ function tidy(p){
 function setCur(p){
   S.cur = tidy(clone(p)); S.sel = null; S.bay = bays(S.cur).length ? 0 : null; S.editing = false; S.dirty = false; S.ptab = 'add'; S.stage = typeof V !== 'undefined' && V.ok ? 'design' : 'elev'; S.stage3 = 'design'; S.camDesign = null; S.codeText = ''; S.codeMsg = null;
   historyBegin(); if(V.ok){ V.mode = 'design'; V.load(); }
+  dropOtherCapture(S.cur.id);
   if(!S.cur.example && Store.mode!=='pending')LS.set('klant.lastProject.'+Store.ownerKey(),S.cur.id);
+}
+/* 다른 프로젝트를 열면 그 프로젝트의 캡처(KS.lastCapture)와 초기화로 치운 캡처(KS.captureUndo)를 비운다(meta.projectId 기준). 같은 프로젝트를 다시 열면 둔다 */
+function dropOtherCapture(id){
+  const K = typeof window !== 'undefined' && window.KS; if(!K) return;
+  const capId = c => c && c.meta ? c.meta.projectId : undefined;
+  if(K.lastCapture && capId(K.lastCapture) !== id) K.lastCapture = null;
+  if(K.captureUndo && K.captureUndo.projectId !== id) K.captureUndo = null;
+}
+/* 임시 저장본 복원: 이미지가 없는 Render 첨부 참조(저장 전에 닫혀 사라진 것)는 빼고 한 줄로 알린다 */
+async function restoreDraft(draft){
+  const revision=S.cur.revision, p=tidy(clone(draft.snapshot)); p.revision=revision;
+  const lost = typeof RenderStudio!=='undefined'&&RenderStudio.pruneMissing ? await RenderStudio.pruneMissing(p) : 0;
+  S.cur=p; changed(); if(lost) toast('저장하기 전에 닫혀 Render 첨부 '+lost+'개가 사라졌습니다. 다시 첨부해 주세요.');
 }
 function openProject(p){
   if(S.cur && S.cur.id === p.id){ go('design'); return; }   /* 열어 둔 프로젝트는 저장하지 않은 변경까지 그대로 이어서 연다 */
-  const run = () => { setCur(p); go('design'); const draft=Store.loadDraft(p.id); if(draft && draft.snapshot && draft.changedAt>num(p.updatedAt)) toast('이 기기의 임시 저장본이 있습니다.', '임시 저장본 복원',()=>{const revision=S.cur.revision;S.cur=tidy(clone(draft.snapshot));S.cur.revision=revision;changed();}); };
+  const run = () => { setCur(p); go('design'); const draft=Store.loadDraft(p.id); if(draft && draft.snapshot && draft.changedAt>num(p.updatedAt)) toast('이 기기의 임시 저장본이 있습니다.', '임시 저장본 복원',()=>restoreDraft(draft)); };
   if(S.dirty && S.cur) toast('저장하지 않은 변경이 있습니다.', '저장하지 않고 열기', run); else run();
 }
 
@@ -5518,7 +5725,8 @@ function renderTop(){
   $('#stageTabs').hidden = !flat; $$('#stageTabs [data-stage="design"]').forEach(b => { b.hidden = true; });
   $('#stageName').hidden = !flat && !result; $('#modeSeg').hidden = flat;
   /* 결과 묶음 [Render|VR|Video]: Render는 캡처가 있어야 열린다. VR은 준비 중(markup에서 disabled) */
-  $$('#resultTabs [data-stage]').forEach(b => { press(b, b.dataset.stage === S.stage); if(b.dataset.stage === 'studio'){ b.disabled = !cap; b.title = cap ? '' : '3D에서 캡처하면 열립니다'; } });
+  $$('#resultTabs [data-stage]').forEach(b => { press(b, b.dataset.stage === S.stage); if(b.dataset.stage === 'studio'){ b.disabled = !cap; b.title = cap ? '' : '3D에서 캡처하면 열립니다'; b.setAttribute('aria-describedby', 'renderLock'); } });
+  $('#renderLock').hidden = cap || result;   /* 잠금 이유를 툴팁만이 아니라 화면 글로(터치·키보드 사용자) */
   $$('#modeSeg button').forEach(b => press(b, b.dataset.mode === S.stage));
   $('#btnSwap').textContent = flat ? '3D로 돌아가기' : '2D 도면 보기';
   const pill = $('#pill'); pill.textContent = '';
@@ -5987,7 +6195,7 @@ function resetRoom(){
   const run = () => {
     const K = window.KS, before = V.sceneHash(p);   /* 되돌리기로 이 장면(해시)이 돌아오면 캡처도 되살린다(reviveCapture) */
     p.room = rm; p.wall = b.wall; delete p.walls; p.parts = []; p.render.cams = []; delete p.campath; S.sel = null; S.bay = null; S.editing = false;   /* campath = Video 카메라 경로(c_video.js) */
-    if(K.lastCapture){ K.captureUndo = {capture: K.lastCapture, hash: before, projectId: p.id}; K.lastCapture = null; }
+    if(K.lastCapture){ if(K.lastCapture.meta && K.lastCapture.meta.projectId === p.id) K.captureUndo = {capture: K.lastCapture, hash: before, projectId: p.id}; K.lastCapture = null; }   /* 다른 프로젝트의 캡처는 되살리지 않는다 */
     noteEdit(); if(V.ok){ V.buildRoom(); V.rebuild(); V.setCam('home'); }
     closeDlg(); if(S.stage === 'studio') applyStage(S.stage3 || 'design'); renderDesign(); drawNow(); toast('공간을 초기화했습니다(치수·벽·배치·영상 경로·캡처). 되돌리기(↶)로 취소할 수 있습니다.');
   };
@@ -6208,7 +6416,7 @@ async function saveCurrent(){
   try{
     snapshot.cat=catOf(snapshot);snapshot.total=estimate(snapshot).total;snapshot.count=snapshot.parts.length;if(V.ok)snapshot.render.camera=V.getCam();
     if(V.ok){ try{snapshot.thumb=V.snap(640,400,{cam:'front',mode:'render',q:.72});}catch(_){} }
-    await dwgFlush(snapshot,owner);if(!sameSession())throw {code:'session-changed'};result=await Store.saveProject(snapshot,{expectedRevision});if(!sameSession())return result;dwgSaved(snapshot);
+    await dwgFlush(snapshot,owner);if(typeof RenderStudio!=='undefined'&&RenderStudio.flushPending){const gone=await RenderStudio.flushPending(snapshot,owner);if(gone.length&&S.cur===p)p.renders=(p.renders||[]).filter(r=>!gone.includes(r.imageRef));}if(!sameSession())throw {code:'session-changed'};result=await Store.saveProject(snapshot,{expectedRevision});if(!sameSession())return result;dwgSaved(snapshot);
     if(S.cur===p){p.revision=result.revision;p.updatedAt=result.updatedAt;p.versions=result.versions;p.thumb=result.thumb;S.dirty=HISTORY.edit!==edit;HISTORY.last=JSON.stringify(historyValue(p));if(!S.dirty)Store.clearDraft(p.id);else Store.saveDraft(p);S.pSel=p.id;S.pcat=p.cat;S.seg=p.seg;LS.set('klant.lastProject.'+Store.ownerKey(),p.id);}
     toast('v'+result.revision+' 저장 완료'+(S.dirty?' · 이후 변경은 아직 저장되지 않았습니다.':''));
   }catch(e){
@@ -6648,6 +6856,7 @@ function wire(){
   $('#btnAddCat').addEventListener('click', addCat);
   $('#libGroup').addEventListener('change', e => { S.libPick = e.target.value; });
   document.addEventListener('keydown', e => {
+    if($('.vs-lock')) return;   /* Video 녹화 중에는 Esc·Delete를 포함해 어떤 키도 장면·선택을 바꾸지 않는다 */
     if(e.key === 'Escape'){ if(ELEV.drag){ELEV.drag=null;renderElev();e.preventDefault();return;} if(!$('#veil').hidden){ closeDlg(); return; } if(inWork() && (S.sel || S.bay != null)) select(null, null); return; }
     const tag = (e.target && e.target.tagName) || ''; if(/INPUT|TEXTAREA|SELECT/.test(tag) || !$('#veil').hidden) return;
     if(e.key === 'Delete' && inWork() && S.sel){ e.preventDefault(); removePart(S.sel); }
